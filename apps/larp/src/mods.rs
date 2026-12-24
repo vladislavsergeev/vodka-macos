@@ -181,7 +181,8 @@ fn resolution_path(requested: Option<(u32, u32)>, toggled: bool) -> ResolutionPa
 }
 
 /// Start only the patches needed by the selected output. Hosted sizes leave
-/// heap, page pool and back-buffer sizing to the runtime.
+/// heap, page pool and back-buffer sizing to the runtime. An automatic size is
+/// that of the display the game opens on (`run::remember_window` before this).
 pub fn start_ultrawide(game_dir: Option<&Path>) -> anyhow::Result<()> {
     let toggled = std::env::var("LARP_ULTRAWIDE").is_ok_and(|v| v.trim() == "1");
     let custom = match resolution_path(requested_resolution()?, toggled) {
@@ -197,7 +198,9 @@ pub fn start_ultrawide(game_dir: Option<&Path>) -> anyhow::Result<()> {
         anyhow::ensure!(custom.is_none(), "Cannot locate the built-in resolution patches");
         return Ok(());
     };
-    let started = larp_ultrawide::start_at(dir, game_dir.map(Path::to_path_buf), custom);
+    let started = larp_ultrawide::start_at(dir, game_dir.map(Path::to_path_buf), custom, || {
+        larp_gpu::windowplace::target().map(|t| t.size)
+    });
     if started.patching
         && let Some(output) = started.res
     {

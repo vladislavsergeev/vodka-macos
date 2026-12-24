@@ -539,14 +539,7 @@ pub(super) fn record(list: &ID3D12GraphicsCommandList, copies: &[Copy]) {
     if copies.is_empty() {
         return;
     }
-    if !prepare_scoped(list, copies) {
-        // SAFETY: the caller owns the open list. Preserve the global wait
-        // when a bounded set of enhanced buffer barriers is unavailable.
-        unsafe {
-            list.ResourceBarrier(&[D3D12_RESOURCE_BARRIER { Type: D3D12_RESOURCE_BARRIER_TYPE_UAV, ..Default::default() }]);
-        }
-    }
-    copy_ranges(list, copies);
+    crate::barriers::around_buffer_reads(list, copies.iter().map(|c| &c.shadow.buffer), || copy_ranges(list, copies));
 }
 
 /// Copy after the caller has recorded the source waits.
